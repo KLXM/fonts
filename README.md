@@ -10,8 +10,9 @@ jsDelivr. Kompatibel mit fluid: Kits melden ihre Schriften, der Style-Editor fin
 ## Was es kann
 
 - **Katalog durchsuchen** mit Filtern (Art, nur variable Schriften, nur mit Kursiv) und **Live-Vorschau** jeder
-  Schrift mit eigenem Probetext. Vorschaudateien kommen von der eigenen Domain und laden erst, wenn die Zeile
-  sichtbar ist.
+  Schrift mit eigenem Probetext. Ohne Suchbegriff wechseln sich die Arten ab (Serifenlos, Serifen, Auffällig,
+  Handschrift, Festbreite), damit die Unterschiede sofort sichtbar sind. Vorschaudateien kommen von der eigenen
+  Domain und laden erst, wenn die Zeile sichtbar ist.
 - **Installieren**: variable Schriften als eine Datei für alle Stärken, sonst Normal und Fett; Zeichensätze Latein
   und Latein erweitert. Dateien liegen unter `public/assets/fonts/{id}/` mit `font.css` (`@font-face`,
   `font-display: swap`, `unicode-range`) und `LICENSE.txt`. Nur freie Lizenzen (OFL, Apache, UFL), jede Datei wird

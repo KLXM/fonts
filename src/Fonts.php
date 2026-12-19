@@ -62,11 +62,19 @@ final class Fonts
     private const int MAX_FILE = 2 * 1024 * 1024;
     private const int MAX_TOTAL = 24 * 1024 * 1024;
     private const int MAX_FILES = 120;
-    /** Popular families for the start view (no search term) */
-    private const array POPULAR = ['inter', 'roboto', 'open-sans', 'lato', 'montserrat', 'poppins', 'source-sans-3', 'nunito', 'raleway', 'work-sans',
-        'dm-sans', 'manrope', 'figtree', 'outfit', 'space-grotesk', 'ibm-plex-sans', 'fira-sans', 'noto-sans', 'merriweather', 'lora',
-        'playfair-display', 'libre-baskerville', 'eb-garamond', 'source-serif-4', 'crimson-pro', 'fraunces', 'dm-serif-display',
-        'caveat', 'jetbrains-mono', 'ibm-plex-mono'];
+    /**
+     * Start view (no search term): well-known families per category, clearly different from each other – the view
+     * alternates the categories, so it doesn't show ten similar sans serifs in a row.
+     */
+    private const array POPULAR = [
+        'sans-serif' => ['inter', 'montserrat', 'poppins', 'dm-sans', 'space-grotesk', 'nunito', 'raleway', 'work-sans', 'figtree', 'outfit',
+            'bricolage-grotesque', 'manrope', 'ibm-plex-sans', 'fira-sans', 'source-sans-3', 'roboto', 'open-sans', 'lato', 'noto-sans', 'barlow-condensed'],
+        'serif' => ['playfair-display', 'fraunces', 'lora', 'merriweather', 'eb-garamond', 'dm-serif-display', 'cormorant-garamond', 'bitter',
+            'libre-baskerville', 'source-serif-4', 'crimson-pro', 'roboto-slab', 'newsreader', 'instrument-serif'],
+        'display' => ['bebas-neue', 'abril-fatface', 'righteous', 'unbounded', 'syne', 'archivo-black', 'lobster', 'bungee', 'alfa-slab-one', 'monoton'],
+        'handwriting' => ['caveat', 'dancing-script', 'pacifico', 'satisfy', 'kalam', 'shadows-into-light', 'great-vibes', 'permanent-marker'],
+        'monospace' => ['jetbrains-mono', 'ibm-plex-mono', 'fira-code', 'space-mono', 'dm-mono', 'source-code-pro'],
+    ];
 
     /** @var array<string, array<string, mixed>>|null */
     private static ?array $manifest = null;
@@ -286,8 +294,17 @@ final class Fonts
         $cat = self::catalog();
         $q = mb_strtolower(trim($q));
         if ('' === $q) {
-            $popular = array_values(array_filter(array_map(static fn (string $id): ?array => $cat[$id] ?? null, self::POPULAR)));
-            $hits = [...$popular, ...array_values(array_diff_key($cat, array_flip(self::POPULAR)))];
+            // categories in turn (sans, serif, display, handwriting, mono, sans …), then the rest of the catalog
+            $lists = array_map(static fn (array $ids): array => array_values(array_filter($ids, static fn (string $id): bool => isset($cat[$id]))), self::POPULAR);
+            $popular = [];
+            for ($i = 0, $max = max(array_map(count(...), $lists)); $i < $max; ++$i) {
+                foreach ($lists as $ids) {
+                    if (isset($ids[$i])) {
+                        $popular[$ids[$i]] = $cat[$ids[$i]];
+                    }
+                }
+            }
+            $hits = [...array_values($popular), ...array_values(array_diff_key($cat, $popular))];
         } else {
             $hits = array_values(array_filter($cat, static fn (array $f): bool => str_contains(mb_strtolower($f['family']), $q) || str_contains($f['id'], str_replace(' ', '-', $q))));
             usort($hits, static fn (array $a, array $b): int => [!str_starts_with(mb_strtolower($a['family']), $q), $a['family']] <=> [!str_starts_with(mb_strtolower($b['family']), $q), $b['family']]);
