@@ -5,6 +5,8 @@ fetches catalog and files once through the central proxy [klxm/proxy](https://gi
 server only); browsers of editors and visitors never contact Google, Fontsource or jsDelivr. Compatible with fluid:
 kits report their fonts, the style editor finds and loads more.
 
+![System › Fonts](docs/bilder/system-fonts.png)
+
 ## Features
 
 - **Search the catalog** with filters (kind, variable only, with italic only) and a **live preview** of each font
@@ -18,6 +20,14 @@ kits report their fonts, the style editor finds and loads more.
 - Page views never load anything: a missing font falls back to the stack until the next sync.
 
 Management under **System › Fonts** (admins only).
+
+### In fluid
+
+The style editor of [fluid](https://github.com/KLXM/fluid) offers "Find more fonts …" below every font field: search
+the whole catalog with the same filters and a live preview with your own sample text. One click loads the font, then
+it can be chosen in all font fields. fluid reports the fonts of its kits itself (`#[AsFontUsage('fluid')]`).
+
+![Font search in the style editor of fluid](docs/bilder/fluid-font-search.png)
 
 ## Reporting fonts
 

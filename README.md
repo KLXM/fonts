@@ -24,6 +24,14 @@ jsDelivr. Kompatibel mit fluid: Kits melden ihre Schriften, der Style-Editor fin
 
 Verwaltung unter **System › Schriften** (nur Admins).
 
+### In fluid
+
+Im Style-Editor von [fluid](https://github.com/KLXM/fluid) steht unter jedem Schrift-Feld „Weitere Schriften suchen …“:
+Suche im ganzen Katalog mit denselben Filtern und Live-Vorschau mit eigenem Probetext. Ein Klick lädt die Schrift,
+danach ist sie in allen Schrift-Feldern wählbar. Die Schriften der Kits meldet fluid selbst (`#[AsFontUsage('fluid')]`).
+
+![Schriftsuche im Style-Editor von fluid](docs/bilder/fluid-font-search.png)
+
 ## Schriften melden
 
 ```php
