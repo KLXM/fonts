@@ -27,7 +27,7 @@ Verwaltung unter **System › Schriften** (nur Admins).
 
 ### In fluid
 
-Im Style-Editor von [fluid](https://github.com/KLXM/fluid) steht unter jedem Schrift-Feld „Weitere Schriften suchen …“:
+Im Style-Editor von [fluid](https://github.com/KLXM/fluid) öffnet die Lupe neben jedem Schrift-Feld ein Overlay:
 Suche im ganzen Katalog mit denselben Filtern und Live-Vorschau mit eigenem Probetext. Ein Klick lädt die Schrift,
 danach ist sie in allen Schrift-Feldern wählbar. Die Schriften der Kits meldet fluid selbst (`#[AsFontUsage('fluid')]`).
 

@@ -23,8 +23,8 @@ Management under **System › Fonts** (admins only).
 
 ### In fluid
 
-The style editor of [fluid](https://github.com/KLXM/fluid) offers "Find more fonts …" below every font field: search
-the whole catalog with the same filters and a live preview with your own sample text. One click loads the font, then
+The style editor of [fluid](https://github.com/KLXM/fluid) opens an overlay from the magnifier next to every font field:
+search the whole catalog with the same filters and a live preview with your own sample text. One click loads the font, then
 it can be chosen in all font fields. fluid reports the fonts of its kits itself (`#[AsFontUsage('fluid')]`).
 
 ![Font search in the style editor of fluid](docs/bilder/fluid-font-search.png)
