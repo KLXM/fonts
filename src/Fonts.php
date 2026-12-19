@@ -16,6 +16,7 @@ use Throwable;
 
 use function array_slice;
 use function count;
+use function dirname;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -140,6 +141,16 @@ final class Fonts
         return array_filter(self::manifest(), static fn (array $f, string $id): bool => self::validId($id) && is_file(self::dir($id . '/font.css')), ARRAY_FILTER_USE_BOTH);
     }
 
+    /**
+     * Manifest entry, also when the files are missing.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function meta(string $id): ?array
+    {
+        return self::manifest()[$id] ?? null;
+    }
+
     /** @return array<string, mixed>|null */
     public static function get(string $id): ?array
     {
@@ -178,6 +189,9 @@ final class Fonts
      */
     public static function pageBytes(array $f): int
     {
+        if (isset($f['page_bytes'])) {
+            return (int) $f['page_bytes'];
+        }
         $n = 0;
         foreach ((array) ($f['files'] ?? []) as $file) {
             if (preg_match('~^latin(-ext)?-~', (string) ($file['file'] ?? ''))) {
@@ -318,18 +332,53 @@ final class Fonts
 
     // ------------------------------------------------------------------ Live preview (from the own server)
 
-    /** URL of the sample file of a font ($backend: for backend pages, otherwise for the website) */
+    /**
+     * URL of the sample file of a font ($backend: for backend pages, otherwise for the website). Once fetched, the
+     * sample is a static file (assets/fonts/_preview/{id}.woff2) – the web server delivers it without PHP. Own fonts:
+     * their installed file.
+     */
     public static function previewUrl(string $id, bool $backend = true): string
     {
+        $own = self::ownPreview($id);
+        if (null !== $own) {
+            return self::url($id . '/' . $own);
+        }
+        if (self::validId($id) && is_file(self::dir('_preview/' . $id . '.woff2'))) {
+            return self::url('_preview/' . $id . '.woff2');
+        }
         $params = ['rex-api-call' => self::PREVIEW_API, 'font' => $id];
 
         return $backend ? Url::backendController($params) : Url::frontendController($params);
     }
 
-    /** Sample file (latin, regular weight closest to 400) from the proxy cache – or null */
+    /** File of an installed own font for the preview (upright, weight closest to 400, best format) */
+    private static function ownPreview(string $id): ?string
+    {
+        $f = self::get($id);
+        if (null === $f || CustomFonts::SOURCE !== ($f['source'] ?? '')) {
+            return null;
+        }
+        $files = array_values(array_filter((array) ($f['files'] ?? []), is_array(...)));
+        usort($files, static fn (array $a, array $b): int => [
+            'normal' !== ($a['style'] ?? ''), abs((int) ($a['weight'] ?? 400) - 400), FontFile::PRIORITY[$a['format'] ?? 'otf'] ?? 9,
+        ] <=> [
+            'normal' !== ($b['style'] ?? ''), abs((int) ($b['weight'] ?? 400) - 400), FontFile::PRIORITY[$b['format'] ?? 'otf'] ?? 9,
+        ]);
+
+        return isset($files[0]['file']) ? (string) $files[0]['file'] : null;
+    }
+
+    /** Sample file (latin, regular weight closest to 400): static copy, otherwise via the proxy – or null */
     public static function previewFile(string $id): ?string
     {
-        if (!self::validId($id) || null === ($f = self::catalog()[$id] ?? null)) {
+        if (!self::validId($id)) {
+            return null;
+        }
+        $static = self::dir('_preview/' . $id . '.woff2');
+        if (is_file($static)) {
+            return $static;
+        }
+        if (null === ($f = self::catalog()[$id] ?? null)) {
             return null;
         }
         $sub = in_array('latin', $f['subsets'], true) ? 'latin' : ($f['defSubset'] ?: ($f['subsets'][0] ?? 'latin'));
@@ -338,7 +387,12 @@ final class Fonts
         $style = in_array('normal', $f['styles'], true) ? 'normal' : ($f['styles'][0] ?? 'normal');
         $r = Proxy::get(self::CDN . "/fontsource/fonts/$id@latest/$sub-{$weights[0]}-$style.woff2", FontsProxySource::NAME);
 
-        return null !== $r && is_file($r->file) && 'wOF2' === file_get_contents($r->file, length: 4) ? $r->file : null;
+        if (null === $r || !is_file($r->file) || 'wOF2' !== file_get_contents($r->file, length: 4)) {
+            return null;
+        }
+        Dir::create(dirname($static));
+
+        return @copy($r->file, $static) ? $static : $r->file;
     }
 
     /**
@@ -402,6 +456,9 @@ final class Fonts
         $id = strtolower(trim($id));
         if (!self::validId($id)) {
             return ['ok' => false, 'message' => I18n::rawMsg('fonts_invalid')];
+        }
+        if (CustomFonts::is($id)) {
+            return ['ok' => false, 'message' => I18n::rawMsg('fonts_custom_protected', $id)];
         }
         $d = self::detail($id);
         if (null === $d) {
@@ -524,7 +581,22 @@ final class Fonts
                 'styles' => $opt['styles'] ?? ['normal'], 'subsets' => $opt['subsets'] ?? self::DEFAULT_SUBSETS, 'axis' => $opt['axis'] ?? 'wght'])];
         File::put("$tmp/font.css", self::css($meta, $files, (array) $d['unicodeRange']));
 
-        // swap atomically
+        if (!self::store($id, $tmp, $meta)) {
+            return ['ok' => false, 'message' => I18n::rawMsg('fonts_write_failed')];
+        }
+
+        return ['ok' => true, 'message' => I18n::rawMsg('fonts_installed', (string) $d['family'], self::size($total)), 'font' => $meta];
+    }
+
+    /**
+     * Swap a prepared folder in as assets/fonts/{id}/ (atomically) and record it in the manifest. The folder is removed
+     * when that fails.
+     *
+     * @internal
+     * @param array<string, mixed> $meta
+     */
+    public static function store(string $id, string $tmp, array $meta): bool
+    {
         $dst = self::dir($id);
         $old = is_dir($dst) ? self::dir('.old-' . $id . '-' . bin2hex(random_bytes(4))) : null;
         if (null !== $old) {
@@ -534,8 +606,9 @@ final class Fonts
             if (null !== $old) {
                 rename($old, $dst);
             }
+            self::rmdir($tmp);
 
-            return $fail(I18n::rawMsg('fonts_write_failed'));
+            return false;
         }
         if (null !== $old) {
             self::rmdir($old);
@@ -544,7 +617,7 @@ final class Fonts
         $m[$id] = $meta;
         self::saveManifest($m);
 
-        return ['ok' => true, 'message' => I18n::rawMsg('fonts_installed', (string) $d['family'], self::size($total)), 'font' => $meta];
+        return true;
     }
 
     /**
@@ -627,7 +700,8 @@ final class Fonts
     }
 
     /**
-     * Remove all installed fonts the website doesn't use (no value, no kit default, not 'always').
+     * Remove all installed fonts the website doesn't use (no value, no kit default, not 'always') and the cached
+     * samples of the search. Own fonts stay (remove() only).
      *
      * @return list<string> removed ids
      */
@@ -638,6 +712,8 @@ final class Fonts
             foreach ($unused as $id) {
                 self::remove($id, true);
             }
+            // samples of the search (fetched again when needed)
+            self::rmdir(self::dir('_preview'));
         }
 
         return $unused;
@@ -793,6 +869,11 @@ final class Fonts
         $out = [];
         foreach ($want as $id => $s) {
             $meta = self::get($id);
+            if (null !== $meta && CustomFonts::SOURCE === ($meta['source'] ?? '')) {
+                // an own font with this id wins over the catalog
+                $out[$id] = ['ok' => true, 'action' => 'present', 'message' => ''];
+                continue;
+            }
             $have = null !== $meta ? self::haveOf($id, $meta) : null;
             if (null !== $have && self::covers($have, $s)) {
                 $out[$id] = ['ok' => true, 'action' => 'present', 'message' => ''];
@@ -855,10 +936,12 @@ final class Fonts
         return array_values(array_unique([...array_keys($u['need']), ...$u['keep']]));
     }
 
-    /** @return list<string> installed fonts nobody uses */
+    /** @return list<string> installed catalog fonts nobody uses (own fonts are never listed – remove() only) */
     public static function unused(): array
     {
-        return array_values(array_diff(array_keys(self::manifest()), self::used()));
+        $catalogFonts = array_keys(array_filter(self::manifest(), static fn (array $f): bool => CustomFonts::SOURCE !== ($f['source'] ?? '')));
+
+        return array_values(array_diff($catalogFonts, self::used()));
     }
 
     /** @return list<string> needed fonts that are not (completely) installed */
@@ -867,7 +950,7 @@ final class Fonts
         $out = [];
         foreach (self::needed() as $id => $s) {
             $meta = self::get($id);
-            if (null === $meta || !self::covers(self::haveOf($id, $meta), $s)) {
+            if (null === $meta || (CustomFonts::SOURCE !== ($meta['source'] ?? '') && !self::covers(self::haveOf($id, $meta), $s))) {
                 $out[] = $id;
             }
         }

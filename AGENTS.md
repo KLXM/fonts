@@ -6,6 +6,8 @@ Lädt nur über klxm/proxy (Quelle `fonts`, nur Server).
 ## Aufbau
 
 - `src/Fonts.php` – öffentliche API: Katalog, Suche, Installieren, Entfernen, Aufräumen, `ensure`, `sync`, `options`.
+- `src/CustomFonts.php` – eigene Schriften (Upload, ZIP, CSS lesen); `src/FontFile.php` – Format, Tabellen und
+  Web-Prüfung einer Schriftdatei (`@internal`).
 - `src/AsFontUsage.php`, `src/FontUsage.php` – Anmeldung der Nutzer; `src/Usages.php` – ClassDiscovery (`@internal`).
 - `src/FontsProxySource.php` – Proxy-Quelle `fonts`; `src/Api/PreviewApi.php` – Vorschaudatei (nur Admins).
 - `pages/system.fonts.php` + `assets/preview.*` – Unterseite von System; `src/Command/` – Konsole `fonts:*`.

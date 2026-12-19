@@ -186,6 +186,11 @@ final class FontsTest extends TestCase
         self::assertNotNull($file);
         self::assertStringStartsWith('wOF2', (string) file_get_contents($file));
         self::assertContains(Fonts::CDN . '/fontsource/fonts/lora@latest/latin-400-normal.woff2', $this->requests);
+        // static copy: served without PHP from now on
+        self::assertSame(Fonts::dir('_preview/lora.woff2'), $file);
+        self::assertStringEndsWith('fonts/_preview/lora.woff2', Fonts::previewUrl('lora'));
+        Fonts::clean();
+        self::assertFileDoesNotExist(Fonts::dir('_preview/lora.woff2'), 'clean() drops the samples');
         self::assertNull(Fonts::previewFile('closed'));
         self::assertNull(Fonts::previewFile('../x'));
     }

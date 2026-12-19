@@ -2,9 +2,10 @@
 
 /**
  * System › Fonts (admins): installed fonts with license, size and users; install fonts of the Google Fonts catalog,
- * install the needed ones, remove single or all unused fonts. The console commands fonts:* do the same.
+ * upload own fonts (checked for the web), install the needed ones, remove single or all unused fonts. The console commands fonts:* do the same.
  */
 
+use Klxm\Fonts\CustomFonts;
 use Klxm\Fonts\Fonts;
 use Klxm\Fonts\Usages;
 use Redaxo\Core\Core;
@@ -66,6 +67,31 @@ switch ($func) {
         ], (string) Core::getUser()?->login));
         break;
 
+    case 'upload':
+        if (!Request::post('rights', 'bool', false)) {
+            echo Message::error(I18n::msg('fonts_custom_rights_missing'));
+            break;
+        }
+        // $_FILES['files'] of a multiple input: [name => [...], tmp_name => [...], error => [...]]
+        $up = $_FILES['files'] ?? null;
+        $files = [];
+        if (is_array($up) && is_array($up['name'] ?? null)) {
+            foreach ($up['name'] as $i => $name) {
+                $tmp = (string) ($up['tmp_name'][$i] ?? '');
+                if (UPLOAD_ERR_OK === (int) ($up['error'][$i] ?? UPLOAD_ERR_NO_FILE) && is_uploaded_file($tmp)) {
+                    $files[(string) $name] = $tmp;
+                }
+            }
+        }
+        $r = CustomFonts::add($files, Request::post('family', 'string', ''), Request::post('category', 'string', ''),
+            mb_substr(Request::post('license', 'string', ''), 0, 20000), (string) Core::getUser()?->login);
+        echo $result($r);
+        if ([] !== $r['warnings']) {
+            echo Message::warning('<strong>' . I18n::msg('fonts_custom_warnings') . ':</strong><ul><li>' . implode('</li><li>', array_map(escape(...), $r['warnings'])) . '</li></ul>');
+        }
+        $category = '';
+        break;
+
     case 'remove':
         echo $result(Fonts::remove($id, Request::post('force', 'bool', false)));
         break;
@@ -98,11 +124,12 @@ if ([] !== $missing) {
 
 $rows = [];
 foreach ($installed as $fid => $f) {
-    $rows[] = ['id' => $fid, 'font' => $f, 'users' => Usages::of($fid), 'used' => in_array($fid, $used, true)];
+    $rows[] = ['id' => $fid, 'font' => $f, 'users' => Usages::of($fid), 'used' => in_array($fid, $used, true), 'own' => CustomFonts::SOURCE === ($f['source'] ?? '')];
 }
 $table = new Table([
     new TableColumn(new Translatable('fonts_font'), static fn (array $r): Html => Html::raw(
         '<strong>' . escape((string) $r['font']['family']) . '</strong> <code>' . escape($r['id']) . '</code>'
+        . ($r['own'] ? ' ' . new Badge(I18n::rawMsg('fonts_custom_badge'), BadgeVariant::Info)->render() : '')
         . $preview($r['id'], (string) $r['font']['family'])
         . ('' !== ($r['font']['copyright'] ?? '') ? '<br><small>' . escape((string) $r['font']['copyright']) . '</small>' : ''),
     )),
@@ -134,6 +161,30 @@ echo new Section(
     body: Html::raw('<p>' . I18n::msg('fonts_intro') . '</p>'),
     content: $table,
     footer: Html::raw($buttons),
+)->render();
+
+// ---------- own font ----------
+$catOptions = '';
+foreach (Fonts::CATEGORIES as $c) {
+    $catOptions .= '<option value="' . escape($c) . '">' . I18n::msg('fonts_category_' . str_replace('-', '_', $c)) . '</option>';
+}
+$field = static fn (string $for, string $label, string $control, string $note = ''): string => '<div class="rex-field"><div class="rex-field-label">'
+    . ('' !== $for ? '<label for="' . $for . '">' . $label . '</label>' : $label) . '</div><div class="rex-field-control">' . $control
+    . ('' !== $note ? '<p class="rex-field-note">' . $note . '</p>' : '') . '</div></div>';
+$upload = '<form method="post" enctype="multipart/form-data" action="' . escape(Url::currentBackendPage()) . '">' . $csrf->getHiddenField()
+    . '<input type="hidden" name="func" value="upload">'
+    . $field('fonts-files', I18n::msg('fonts_custom_files'), '<input class="rex-input" type="file" id="fonts-files" name="files[]" multiple required accept=".woff2,.woff,.ttf,.otf,.zip,.css,.txt">')
+    . $field('fonts-family', I18n::msg('fonts_custom_family'), '<input class="rex-input" type="text" id="fonts-family" name="family" maxlength="80" autocomplete="off">', I18n::msg('fonts_custom_family_note'))
+    . $field('fonts-custom-category', I18n::msg('fonts_category'), '<select class="rex-input" id="fonts-custom-category" name="category">' . $catOptions . '</select>')
+    . $field('fonts-license', I18n::msg('fonts_custom_license'), '<textarea class="rex-input" id="fonts-license" name="license" rows="3"></textarea>', I18n::msg('fonts_custom_license_note'))
+    . $field('', '', '<label><input type="checkbox" name="rights" value="1" required> ' . I18n::msg('fonts_custom_rights') . '</label>')
+    . (string) new Button(new Translatable('fonts_custom_upload'), icon: IconName::Add, type: 'submit')->render()
+    . '</form>';
+echo new Section(
+    title: new Translatable('fonts_custom_title'),
+    body: Html::raw('<p>' . I18n::msg('fonts_custom_intro') . '</p>' . $upload),
+    collapsible: true,
+    collapsed: 'upload' !== $func,
 )->render();
 
 // ---------- add a font ----------
