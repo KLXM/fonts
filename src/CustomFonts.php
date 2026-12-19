@@ -132,7 +132,7 @@ final class CustomFonts
             $rule = $rules['files'][strtolower($f['name'])] ?? null;
             $style = $rule['style'] ?? $info['style'];
             $weight = $rule['weight'] ?? ($info['variable'] ? $info['min'] . ' ' . $info['max'] : (string) $info['weight']);
-            $file = self::fileName($f['name'], $used);
+            $file = self::fileName($f['name'], $info['format'], $used);
             $faces[$style . '|' . $weight][] = ['file' => $file, 'format' => $info['format'], 'bytes' => strlen($f['bin']), 'bin' => $f['bin']];
         }
         ksort($faces);
@@ -277,13 +277,13 @@ final class CustomFonts
     }
 
     /**
-     * Safe, unique file name: lower case, letters, digits, dot, hyphen.
+     * Safe, unique file name: lower case, letters, digits, dot, hyphen; extension of the real format.
      *
      * @param array<string, true> $used
      */
-    private static function fileName(string $name, array &$used): string
+    private static function fileName(string $name, string $ext, array &$used): string
     {
-        $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        // extension from the detected format (magic bytes), not from the uploaded name
         $base = trim((string) preg_replace('~[^a-z0-9]+~', '-', strtolower(pathinfo($name, PATHINFO_FILENAME))), '-') ?: 'font';
         $base = substr($base, 0, 80);
         $file = "$base.$ext";

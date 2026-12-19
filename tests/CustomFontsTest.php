@@ -257,6 +257,11 @@ final class CustomFontsTest extends TestCase
         self::assertStringContainsString('font-weight:100 900', (string) file_get_contents(Fonts::dir('brand-variable/font.css')));
         self::assertTrue((bool) (Fonts::get('brand-variable')['variable'] ?? false));
 
+        // a woff named .ttf is stored as .woff
+        $r = CustomFonts::add(['Renamed-Bold.ttf' => $this->file('n.ttf', self::woff(self::tables(['weight' => 700, 'family' => 'Renamed'])))]);
+        self::assertTrue($r['ok'], $r['message']);
+        self::assertStringContainsString('src:url(renamed-bold.woff) format("woff")', (string) file_get_contents(Fonts::dir('renamed/font.css')));
+
         // restricted embedding: nothing stored
         $r = CustomFonts::add(['x.ttf' => $this->file('x.ttf', self::ttf(self::tables(['fsType' => 2, 'family' => 'Closed Sans'])))]);
         self::assertFalse($r['ok']);
