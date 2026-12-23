@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-beta.1 – unveröffentlicht
+## 1.0.0-beta.1 – 2026-12-23
 
 - An den REDAXO-Core angepasst (#6892, typisierte Extension Points des Backend-Layouts): die Vorschau unter System › Schriften hängt an `BackendPageChecked`. **Verlangt** REDAXO-Core 6.x ab #6892.
 - Erste Fassung: Schriften aus der Google-Fonts-Sammlung suchen (Filter, Live-Vorschau), installieren und selbst
