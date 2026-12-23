@@ -5,6 +5,7 @@ namespace Klxm\Fonts;
 use Override;
 use Redaxo\Core\Addon\Addon;
 use Redaxo\Core\Backend\Controller;
+use Redaxo\Core\Backend\ExtensionPoint\BackendPageChecked;
 use Redaxo\Core\Backend\Page;
 use Redaxo\Core\Core;
 use Redaxo\Core\ExtensionPoint\Extension;
@@ -31,7 +32,7 @@ final class FontsAddon extends Addon
             return;
         }
         // live preview of the fonts: only on System › Fonts
-        Extension::register('PAGE_CHECKED', function (): void {
+        Extension::register(BackendPageChecked::class, function (): void {
             if ('system/fonts' === Controller::getCurrentPage()) {
                 Asset::addCssFile($this->getAssetsUrl('preview.css'));
                 Asset::addJsFile($this->getAssetsUrl('preview.js'));

@@ -2,6 +2,7 @@
 
 ## 1.0.0-beta.1 – unveröffentlicht
 
+- An den REDAXO-Core angepasst (#6892, typisierte Extension Points des Backend-Layouts): die Vorschau unter System › Schriften hängt an `BackendPageChecked`. **Verlangt** REDAXO-Core 6.x ab #6892.
 - Erste Fassung: Schriften aus der Google-Fonts-Sammlung suchen (Filter, Live-Vorschau), installieren und selbst
   ausliefern; Abruf nur über klxm/proxy (Quelle `fonts`). Verwaltung unter *System › Schriften*.
 - AddOns und Kits melden ihre Schriften mit `#[AsFontUsage]`; fehlende werden bei `console migrate` und mit
